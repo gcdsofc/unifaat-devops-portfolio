@@ -1,0 +1,83 @@
+==> Conta AWS (credenciais da sessão do Learner Lab)...
+==> Git tag v1.0.1 detectada: publicando também 1.0.1, 1.0 e 1
+==> Garantindo o repositório ECR 'technova-api' (idempotente)...
+    repositório já existe
+    lifecycle policy aplicada
+==> Login no ECR (905418248096.dkr.ecr.us-east-1.amazonaws.com)...
+Login Succeeded
+==> Build da imagem (multi-stage)...
+==> Tag + push...
+The push refers to repository [905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api]
+b2cbbfe903b0: Layer already exists
+fff4e2c1b189: Layer already exists
+4feea04c1543: Layer already exists
+6a0ac1617861: Layer already exists
+1b2512a327cc: Layer already exists
+e0151582eca8: Pushed
+5eb642aab017: Pushed
+2b0c6c51e2fe: Pushed
+1e89f4f255d7: Pushed
+sha-55cf83f: digest: sha256:0160fa02ed6e8c6d604d613a965080bd4e6c21bc3a54e6561d9fe769e49dcea1 size: 2002
+The push refers to repository [905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api]
+fff4e2c1b189: Layer already exists
+6a0ac1617861: Layer already exists
+b2cbbfe903b0: Layer already exists
+4feea04c1543: Layer already exists
+1b2512a327cc: Layer already exists
+e0151582eca8: Layer already exists
+2b0c6c51e2fe: Layer already exists
+5eb642aab017: Layer already exists
+1e89f4f255d7: Layer already exists
+latest: digest: sha256:0160fa02ed6e8c6d604d613a965080bd4e6c21bc3a54e6561d9fe769e49dcea1 size: 2002
+The push refers to repository [905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api]
+6a0ac1617861: Layer already exists
+fff4e2c1b189: Layer already exists
+4feea04c1543: Layer already exists
+b2cbbfe903b0: Layer already exists
+1b2512a327cc: Layer already exists
+2b0c6c51e2fe: Layer already exists
+5eb642aab017: Layer already exists
+1e89f4f255d7: Layer already exists
+e0151582eca8: Layer already exists
+1.0.1: digest: sha256:0160fa02ed6e8c6d604d613a965080bd4e6c21bc3a54e6561d9fe769e49dcea1 size: 2002
+The push refers to repository [905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api]
+fff4e2c1b189: Layer already exists
+4feea04c1543: Layer already exists
+6a0ac1617861: Layer already exists
+b2cbbfe903b0: Layer already exists
+1b2512a327cc: Layer already exists
+1e89f4f255d7: Layer already exists
+e0151582eca8: Layer already exists
+2b0c6c51e2fe: Layer already exists
+5eb642aab017: Layer already exists
+1.0: digest: sha256:0160fa02ed6e8c6d604d613a965080bd4e6c21bc3a54e6561d9fe769e49dcea1 size: 2002
+The push refers to repository [905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api]
+6a0ac1617861: Layer already exists
+4feea04c1543: Layer already exists
+fff4e2c1b189: Layer already exists
+b2cbbfe903b0: Layer already exists
+1b2512a327cc: Layer already exists
+1e89f4f255d7: Layer already exists
+e0151582eca8: Layer already exists
+2b0c6c51e2fe: Layer already exists
+5eb642aab017: Layer already exists
+1: digest: sha256:0160fa02ed6e8c6d604d613a965080bd4e6c21bc3a54e6561d9fe769e49dcea1 size: 2002
+==> Tags publicadas no ECR:
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                   DescribeImages                                                                    |
++--------------------------------------------------------------------------+-----------------------------------+--------------------------------------+
+|                                  Digest                                  |              Enviado              |                Tags                  |
++--------------------------------------------------------------------------+-----------------------------------+--------------------------------------+
+|  sha256:0a9a6dc0115e033321f03164f95c45aba1ae5282279f27ade21d6869eb1c5aa0 |  2026-12-11T07:32:17.037000-03:00 |                                      |
+|  sha256:50f6a0e19fd6918b1a3b2c9d8303855cbd6f195a0847d313c1a47ca3dd4382b0 |  2026-12-11T07:34:45.038000-03:00 |                                      |
+|  sha256:b20da56f76c562a3324fc60cf307d63ea727bd0671eec1fecdb9db52d58b1544 |  2026-12-11T07:34:45.527000-03:00 |  sha-e193a34                         |
+|  sha256:d04dfd47c4c75af583262c382f114fb92f77e0a1176311fcc88457574b3bf8b3 |  2026-12-11T07:32:17.552000-03:00 |  sha-0c66ab6                         |
+|  sha256:6f493028a5fdf8771d4149938724d25534ed603906f82ea49a0b754d86efde36 |  2026-12-11T07:32:17.054000-03:00 |  1.0.0, sha-dcb7c59                  |
+|  sha256:0160fa02ed6e8c6d604d613a965080bd4e6c21bc3a54e6561d9fe769e49dcea1 |  2026-12-11T07:43:43.262000-03:00 |  1, latest, sha-55cf83f, 1.0, 1.0.1  |
++--------------------------------------------------------------------------+-----------------------------------+--------------------------------------+
+==> Pronto! Imagem publicada:
+    905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:sha-55cf83f
+    905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:latest
+    905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.1
+    905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0
+    905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1

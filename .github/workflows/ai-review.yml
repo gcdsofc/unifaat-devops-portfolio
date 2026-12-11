@@ -1,0 +1,72 @@
+# AI Review de Pull Requests + Quality Gate (TF Aula 09)
+# Analisa o diff do PR, comenta o resultado (tabela por severidade) e
+# falha o check quando houver achados CRITICAL (bloqueia o merge).
+
+name: AI Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ai-review:
+    name: AI Code Review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout com historico completo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Coletar diff do PR
+        run: |
+          git diff --unified=0 "origin/${{ github.base_ref }}...HEAD" > pr.diff
+          echo "Arquivos alterados:"
+          git diff --name-only "origin/${{ github.base_ref }}...HEAD"
+
+      - name: Executar analise
+        id: analise
+        run: |
+          node .github/scripts/ai-review.js pr.diff .
+          echo "critical=$(node -p "require('./ai-review-result.json').critical")" >> "$GITHUB_OUTPUT"
+
+      - name: Comentar no PR (atualiza o comentario existente)
+        if: always() && steps.analise.outcome != 'skipped'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('ai-review-report.md')) return;
+            const body = fs.readFileSync('ai-review-report.md', 'utf8');
+            const marker = '<!-- ai-review-technova -->';
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo, issue_number: context.issue.number, per_page: 100,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
+
+      - name: Quality gate (CRITICAL bloqueia o PR)
+        run: |
+          CRITICAL="${{ steps.analise.outputs.critical }}"
+          if [ "${CRITICAL:-0}" -gt 0 ]; then
+            echo "::error::Quality gate: $CRITICAL achado(s) CRITICAL. PR bloqueado."
+            exit 1
+          fi
+          echo "Quality gate aprovado: nenhum achado CRITICAL."

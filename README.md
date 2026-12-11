@@ -22,6 +22,7 @@ Aqui documento minha evolucao desde os fundamentos de Git e Docker ate pipelines
 - `aula-05/` - RDS PostgreSQL e remote state com S3 + DynamoDB
 - `aula-06/` - Modulos Terraform reutilizaveis para VPC, SG, EC2 e RDS
 - `aula-08/` - CI com GitHub Actions (lint, testes Jest, Docker build)
+- `aula-09/` - Amazon ECR (tags sha/latest/semver, scan, lifecycle) e AI review de PRs com quality gate
 
 ## Aprendizados
 
@@ -45,3 +46,6 @@ O projeto agora tem modulos reutilizaveis para VPC, Security Group, EC2 e RDS, c
 
 Na Aula 08, criei um pipeline de CI no GitHub Actions para a TechNova API.
 O workflow roda ESLint, testes Jest com coverage (Node 18 e 20) e o build da imagem Docker com smoke test, comentando o resultado nos Pull Requests.
+
+Na Aula 09, passei a publicar a imagem da TechNova API no Amazon ECR com tags rastreaveis (SHA), latest e semver, scan de vulnerabilidades e lifecycle policy.
+Tambem criei um AI review que comenta cada Pull Request e bloqueia o merge quando encontra problemas CRITICAL.

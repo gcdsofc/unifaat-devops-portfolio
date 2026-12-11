@@ -1,0 +1,38 @@
+# Evidencias: pull por tag (rollback) e scan on push no Amazon ECR - 11/12/2026 07:45
+
+$ docker rmi -f $ECR_URI:1.0.0 && docker pull $ECR_URI:1.0.0   # rollback: volta para a versao anterior pela tag semver
+1.0.0: Pulling from technova-api
+Digest: sha256:6f493028a5fdf8771d4149938724d25534ed603906f82ea49a0b754d86efde36
+905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.0
+
+$ docker run -d -p 3099:3000 --name technova-rollback $ECR_URI:1.0.0
+52d90f798355
+$ curl http://localhost:3099/health
+{"status":"ok","timestamp":"2026-12-11T10:45:41.342Z","version":"1.0.0"}
+
+$ aws ecr describe-image-scan-findings --image-id imageTag=1.0.0   # antes da correcao
+{
+    "status": "COMPLETE",
+    "severidades": {
+        "HIGH": 27,
+        "MEDIUM": 8,
+        "LOW": 2,
+        "CRITICAL": 4
+    }
+}
+
+$ aws ecr describe-image-scan-findings --image-id imageTag=1.0.1   # depois do apk upgrade
+{
+    "status": "COMPLETE",
+    "severidades": {}
+}
+
+$ aws ecr describe-repositories --repository-names technova-api
+{
+    "uri": "905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api",
+    "scanOnPush": true,
+    "criado": "2026-12-11T07:29:36.074000-03:00"
+}
+
+$ aws ecr get-lifecycle-policy --repository-name technova-api
+{"rules":[{"rulePriority":1,"description":"Expira imagens sem tag apos 1 dia","selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countUnit":"days","countNumber":1},"action":{"type":"expire"}},{"rulePriority":2,"description":"Mantem apenas as 20 imagens mais recentes","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":20},"action":{"type":"expire"}}]}
