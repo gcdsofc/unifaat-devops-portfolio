@@ -62,7 +62,7 @@ aws ecr get-login-password --region "$REGION" \
   | docker login --username AWS --password-stdin "$REGISTRY"
 
 echo "==> Build da imagem (multi-stage)..."
-docker build --provenance=false --sbom=false -t "$REPO:local" "$APP_DIR"
+docker build --pull --provenance=false --sbom=false -t "$REPO:local" "$APP_DIR"
 
 echo "==> Tag + push..."
 for tag in "${TAGS[@]}"; do

@@ -23,6 +23,10 @@ ENV NODE_ENV=production
 
 WORKDIR /app
 
+# Atualiza pacotes do Alpine (corrige CVEs de openssl/zlib/musl/busybox
+# apontadas pelo scan on push do ECR na v1.0.0)
+RUN apk upgrade --no-cache
+
 # Usuário não-root
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S technova -u 1001 -G nodejs
