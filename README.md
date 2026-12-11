@@ -1,5 +1,7 @@
 # Portfolio DevOps - UniFAAT 2026-2
 
+[![CI Aula 08](https://github.com/gcdsofc/unifaat-devops-portfolio/actions/workflows/ci-aula08.yml/badge.svg)](https://github.com/gcdsofc/unifaat-devops-portfolio/actions/workflows/ci-aula08.yml)
+
 **Aluno:** Gabriel Carneiro da Silva  
 **RA:** 6325300  
 **Disciplina:** DevOps - Centro Universitario UniFAAT  
@@ -19,6 +21,7 @@ Aqui documento minha evolucao desde os fundamentos de Git e Docker ate pipelines
 - `aula-04/` - Terraform VPC, networking AWS e EC2 Multi-AZ
 - `aula-05/` - RDS PostgreSQL e remote state com S3 + DynamoDB
 - `aula-06/` - Modulos Terraform reutilizaveis para VPC, SG, EC2 e RDS
+- `aula-08/` - CI com GitHub Actions (lint, testes Jest, Docker build)
 
 ## Aprendizados
 
@@ -39,3 +42,6 @@ O foco foi separar dados persistentes da instancia EC2 e evitar perda/corrupcao 
 
 Na Aula 06, refatorei a infraestrutura para uma biblioteca de modulos Terraform.
 O projeto agora tem modulos reutilizaveis para VPC, Security Group, EC2 e RDS, com ambientes `dev` e `staging` usando a mesma base de codigo e variaveis diferentes.
+
+Na Aula 08, criei um pipeline de CI no GitHub Actions para a TechNova API.
+O workflow roda ESLint, testes Jest com coverage (Node 18 e 20) e o build da imagem Docker com smoke test, comentando o resultado nos Pull Requests.
