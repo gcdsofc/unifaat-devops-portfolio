@@ -72,7 +72,7 @@ done
 
 echo "==> Tags publicadas no ECR:"
 aws ecr describe-images --repository-name "$REPO" --region "$REGION" \
-  --query "sort_by(imageDetails,&imagePushedAt)[].[imageTags[0:5], imagePushedAt]" --output table
+  --query "imageDetails[].{Tags: join(', ', imageTags || \`[]\`), Enviado: imagePushedAt, Digest: imageDigest}" --output table
 
 echo
 echo "==> Pronto! Imagem publicada:"
