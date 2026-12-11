@@ -1,0 +1,113 @@
+# CI Aula 09 — lint/test + build e push da TechNova API no Amazon ECR
+# Parte 7 (opcional) do lab: mesmo fluxo do ecr-push.sh, via GitHub Actions.
+#
+# Secrets necessarios (credenciais TEMPORARIAS da sessao do Learner Lab):
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN
+# Como expiram a cada sessao (~4h), o push so roda quando os secrets existem;
+# sem eles o job publica apenas um aviso. O fluxo confiavel e o ecr-push.sh.
+
+name: CI Aula 09 - Build e Push ECR
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+    paths:
+      - "aula-09/**"
+      - ".github/workflows/ci-aula09.yml"
+  pull_request:
+    paths:
+      - "aula-09/**"
+      - ".github/workflows/ci-aula09.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-aula09-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  APP_DIR: aula-09/technova-api
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: technova-api
+
+jobs:
+  lint-test:
+    name: Lint + Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Testes Jest
+        run: npm run test:ci
+
+  build-push:
+    name: Docker build + push (Amazon ECR)
+    runs-on: ubuntu-latest
+    needs: lint-test
+    env:
+      HAS_AWS: ${{ secrets.AWS_ACCESS_KEY_ID != '' && secrets.AWS_SESSION_TOKEN != '' }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Calcular tags (sha, latest, semver)
+        id: tags
+        run: |
+          TAGS="sha-${GITHUB_SHA::7} latest"
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            M="${BASH_REMATCH[1]}"; m="${BASH_REMATCH[2]}"; p="${BASH_REMATCH[3]}"
+            TAGS="$TAGS $M.$m.$p $M.$m $M"
+          fi
+          echo "list=$TAGS" >> "$GITHUB_OUTPUT"
+          echo "Tags: $TAGS"
+
+      - name: Docker build (multi-stage)
+        run: docker build -t "$ECR_REPOSITORY:ci" "$APP_DIR"
+
+      - name: Aviso - sem credenciais do Learner Lab
+        if: env.HAS_AWS != 'true' || github.event_name == 'pull_request'
+        run: echo "::warning::Push para o ECR ignorado (PR ou secrets AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY/AWS_SESSION_TOKEN ausentes). Use ./aula-09/ecr-push.sh."
+
+      - name: Configurar credenciais AWS (sessao do Learner Lab)
+        if: env.HAS_AWS == 'true' && github.event_name != 'pull_request'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login no Amazon ECR
+        id: ecr
+        if: env.HAS_AWS == 'true' && github.event_name != 'pull_request'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Tag + push para o ECR
+        if: env.HAS_AWS == 'true' && github.event_name != 'pull_request'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for tag in ${{ steps.tags.outputs.list }}; do
+            docker tag "$ECR_REPOSITORY:ci" "$REGISTRY/$ECR_REPOSITORY:$tag"
+            docker push "$REGISTRY/$ECR_REPOSITORY:$tag"
+          done
