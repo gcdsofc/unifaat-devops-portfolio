@@ -54,7 +54,7 @@ fi
 aws ecr put-lifecycle-policy \
   --repository-name "$REPO" \
   --region "$REGION" \
-  --lifecycle-policy-text "file://$SCRIPT_DIR/ecr-lifecycle-policy.json" >/dev/null
+  --lifecycle-policy-text "$(cat "$SCRIPT_DIR/ecr-lifecycle-policy.json")" >/dev/null
 echo "    lifecycle policy aplicada"
 
 echo "==> Login no ECR ($REGISTRY)..."
