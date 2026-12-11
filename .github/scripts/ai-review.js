@@ -41,8 +41,10 @@ const REGRAS = [
   },
   {
     id: 'HARDCODED_SECRET', severidade: 'CRITICAL', categoria: 'Segurança',
-    // casa também nomes compostos: DB_PASSWORD, apiKey, AWS_SECRET_ACCESS_KEY...
-    regex: /\w*(password|passwd|pwd|secret|api[_-]?key|token|access[_-]?key)\w*['"]?\s*[:=]\s*['"`][^'"`\s]{4,}['"`]/i,
+    // casa nomes compostos (DB_PASSWORD, apiKey, AWS_SECRET_ACCESS_KEY...), mas a palavra-chave
+    // precisa TERMINAR o identificador (\b): evita falso positivo como `http_tokens = "required"`
+    // (configuração de IMDSv2 no Terraform, detectada no PR #5).
+    regex: /\w*(password|passwd|pwd|secret|api[_-]?key|token|access[_-]?key)\b['"]?\s*[:=]\s*['"`][^'"`\s]{4,}['"`]/i,
     mensagem: 'Credencial/segredo hardcoded',
     sugestao: 'Leia o valor de process.env (ou GitHub Secrets) em vez de deixá-lo no código.',
   },

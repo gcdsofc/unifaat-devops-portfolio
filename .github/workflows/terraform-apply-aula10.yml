@@ -1,0 +1,69 @@
+# Terraform GitOps (Aula 10) — APPLY no merge para a main
+# Nenhum humano roda terraform apply: o merge do PR (com plan revisado) aplica.
+
+name: Terraform Apply (Aula 10)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "aula-10/terraform/**.tf"
+      - "aula-10/terraform/**.tfvars"
+      - "aula-10/terraform/**.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-aula10
+  cancel-in-progress: false
+
+env:
+  TF_DIR: aula-10/terraform
+  AWS_REGION: us-east-1
+
+jobs:
+  terraform-apply:
+    name: Terraform Apply
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar secrets do Learner Lab
+        run: |
+          if [ -z "${{ secrets.AWS_ACCESS_KEY_ID }}" ] || [ -z "${{ secrets.AWS_SESSION_TOKEN }}" ]; then
+            echo "::error::Configure os secrets AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e AWS_SESSION_TOKEN (credenciais da sessao do Learner Lab)."
+            exit 1
+          fi
+
+      - name: Configurar credenciais AWS (sessao do Learner Lab)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve -input=false -no-color
+
+      - name: Outputs
+        run: |
+          terraform output -no-color
+          echo "## Terraform Apply" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          terraform output -no-color >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
