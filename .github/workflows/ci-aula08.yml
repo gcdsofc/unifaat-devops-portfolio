@@ -1,0 +1,178 @@
+# CI multi-stage da TechNova API (TF Aula 08)
+# lint -> test (matrix Node 18/20 + coverage) -> build (docker build + smoke test)
+# A aplicacao fica em aula-08/technova-api/.
+
+name: CI Aula 08 - TechNova API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "aula-08/**"
+      - ".github/workflows/ci-aula08.yml"
+  pull_request:
+    paths:
+      - "aula-08/**"
+      - ".github/workflows/ci-aula08.yml"
+  workflow_dispatch:
+
+# B4 - cancela execucoes antigas do mesmo branch/PR quando chega um push novo
+concurrency:
+  group: ci-aula08-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  APP_DIR: aula-08/technova-api
+
+jobs:
+  lint:
+    name: Lint (ESLint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      # B2 - cache das dependencias npm via setup-node
+      - name: Setup Node.js 20 (com cache npm)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Rodar ESLint
+        run: npm run lint
+
+  test:
+    name: Testes Jest (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    needs: lint
+    # B1 - matrix strategy
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20]
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }} (com cache npm)
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Rodar testes com coverage
+        run: npm run test:ci
+
+      - name: Publicar relatorio de coverage
+        if: matrix.node-version == 20
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: ${{ env.APP_DIR }}/coverage/
+          retention-days: 7
+
+  build:
+    name: Docker build + smoke test
+    runs-on: ubuntu-latest
+    needs: test
+    env:
+      # R5 - secret referenciado no workflow (valor mascarado nos logs)
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      IMAGE: technova-api:${{ github.sha }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Verificar secret AWS_REGION
+        run: |
+          if [ -z "$AWS_REGION" ]; then
+            echo "::warning::Secret AWS_REGION nao configurado (Settings > Secrets and variables > Actions)"
+          else
+            echo "Secret AWS_REGION carregado: $AWS_REGION (o GitHub mascara o valor como ***)"
+          fi
+
+      - name: Docker build (tag = SHA do commit)
+        run: docker build -t "$IMAGE" -t technova-api:latest "$APP_DIR"
+
+      # B5 - sobe o container, testa o /health e remove
+      - name: Smoke test do container (/health)
+        run: |
+          docker run -d --name technova-smoke -p 3000:3000 "$IMAGE"
+          for i in $(seq 1 15); do
+            if curl -fsS http://localhost:3000/health; then
+              echo
+              echo "Health check OK na tentativa $i"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Health check falhou"
+          docker logs technova-smoke
+          exit 1
+
+      - name: Parar e remover o container
+        if: always()
+        run: docker rm -f technova-smoke || true
+
+      - name: Listar imagem gerada
+        run: docker images technova-api
+
+  # B3 - comenta o resultado do CI no Pull Request
+  pr-comment:
+    name: Comentario no PR
+    runs-on: ubuntu-latest
+    needs: [lint, test, build]
+    if: always() && github.event_name == 'pull_request'
+    steps:
+      - name: Comentar resultado no PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const r = {
+              lint: '${{ needs.lint.result }}',
+              test: '${{ needs.test.result }}',
+              build: '${{ needs.build.result }}',
+            };
+            const icon = (s) => (s === 'success' ? '✅' : s === 'skipped' ? '⏭️' : '❌');
+            const ok = Object.values(r).every((s) => s === 'success');
+            const marker = '<!-- ci-aula08 -->';
+            const body = [
+              marker,
+              `## ${ok ? '✅ CI passou' : '❌ CI falhou'} — TechNova API`,
+              '',
+              '| Job | Resultado |',
+              '|-----|-----------|',
+              `| Lint (ESLint) | ${icon(r.lint)} ${r.lint} |`,
+              `| Testes Jest (Node 18/20) | ${icon(r.test)} ${r.test} |`,
+              `| Docker build + smoke test | ${icon(r.build)} ${r.build} |`,
+              '',
+              `Commit: \`${context.sha.substring(0, 7)}\` · [Ver execução](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`,
+            ].join('\n');
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo, issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
