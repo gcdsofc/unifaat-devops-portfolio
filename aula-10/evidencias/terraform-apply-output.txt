@@ -1,0 +1,23 @@
+
+Warning: Deprecated Parameter
+
+The parameter "dynamodb_table" is deprecated. Use parameter "use_lockfile"
+instead.
+Acquiring state lock. This may take a few moments...
+aws_security_group.api: Creating...
+aws_key_pair.deploy: Creating...
+aws_key_pair.deploy: Creation complete after 1s [id=technova-api-deploy]
+aws_security_group.api: Creation complete after 4s [id=sg-02bbef41d2215ac29]
+aws_instance.api: Creating...
+aws_instance.api: Still creating... [00m10s elapsed]
+aws_instance.api: Creation complete after 15s [id=i-0332d9926c2d59a86]
+
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+api_url = "http://ec2-44-211-84-121.compute-1.amazonaws.com:3000/health"
+image_uri = "905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:latest"
+instance_id = "i-0332d9926c2d59a86"
+public_dns = "ec2-44-211-84-121.compute-1.amazonaws.com"
+public_ip = "44.211.84.121"

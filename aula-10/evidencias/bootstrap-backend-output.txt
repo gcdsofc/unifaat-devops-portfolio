@@ -1,0 +1,4 @@
+Bucket technova-tfstate-905418248096 já existe
+Versionamento, criptografia e bloqueio de acesso público aplicados
+Tabela technova-tf-lock já existe
+Backend pronto: s3://technova-tfstate-905418248096 (lock: technova-tf-lock)

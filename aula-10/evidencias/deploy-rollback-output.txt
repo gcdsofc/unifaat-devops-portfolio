@@ -1,0 +1,77 @@
+# Deploy Recreate via SSH e rollback - 11/12/2026 08:04 - EC2 44.211.84.121
+
+################ deploy 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:sha-55cf83f ################
+$ scp deploy.sh ec2-user@$EC2:~/ && ssh ec2-user@$EC2 ~/deploy.sh 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:sha-55cf83f
+==> [1/6] Login no ECR (905418248096.dkr.ecr.us-east-1.amazonaws.com) — obrigatório antes do pull
+Login Succeeded
+==> [2/6] Pull da imagem 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:sha-55cf83f
+https://docs.docker.com/engine/reference/commandline/login/#credentials-store
+sha-55cf83f: Pulling from technova-api
+Digest: sha256:0160fa02ed6e8c6d604d613a965080bd4e6c21bc3a54e6561d9fe769e49dcea1
+905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:sha-55cf83f
+==> [3/6] Stop do container atual (se existir)
+technova-api
+==> [4/6] Remove do container atual (se existir)
+technova-api
+==> [5/6] Run da nova versão
+a08564efc8c325dc767e22755d77d1501c64d1582223e34e30c85cca77749c7e
+==> [6/6] Health check (até 10 tentativas)
+tentativa 1 falhou, aguardando 3s...
+curl: (56) Recv failure: Connection reset by peer
+{"status":"ok","timestamp":"2026-12-11T11:04:56.613Z","version":"1.0.0"}
+Health check OK na tentativa 2 — deploy concluído: 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:sha-55cf83f
+$ curl http://$EC2:3000/health   # health check externo
+{"status":"ok","timestamp":"2026-12-11T11:04:57.225Z","version":"1.0.0"}
+
+======== ROLLBACK (runbook) para 1.0.0 ========
+
+################ deploy 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.0 ################
+$ scp deploy.sh ec2-user@$EC2:~/ && ssh ec2-user@$EC2 ~/deploy.sh 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.0
+==> [1/6] Login no ECR (905418248096.dkr.ecr.us-east-1.amazonaws.com) — obrigatório antes do pull
+Login Succeeded
+==> [2/6] Pull da imagem 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.0
+https://docs.docker.com/engine/reference/commandline/login/#credentials-store
+1.0.0: Pulling from technova-api
+Digest: sha256:6f493028a5fdf8771d4149938724d25534ed603906f82ea49a0b754d86efde36
+905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.0
+==> [3/6] Stop do container atual (se existir)
+technova-api
+==> [4/6] Remove do container atual (se existir)
+technova-api
+==> [5/6] Run da nova versão
+1c4c40300d9d5217c7011019bf4f8fa924dc0a601773a76cb4a42fe1d243e4d9
+==> [6/6] Health check (até 10 tentativas)
+curl: (56) Recv failure: Connection reset by peer
+tentativa 1 falhou, aguardando 3s...
+{"status":"ok","timestamp":"2026-12-11T11:05:18.212Z","version":"1.0.0"}
+Health check OK na tentativa 2 — deploy concluído: 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.0
+$ curl http://$EC2:3000/health   # health check externo
+{"status":"ok","timestamp":"2026-12-11T11:05:18.631Z","version":"1.0.0"}
+
+======== volta para a versao atual 1.0.1 ========
+
+################ deploy 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.1 ################
+$ scp deploy.sh ec2-user@$EC2:~/ && ssh ec2-user@$EC2 ~/deploy.sh 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.1
+==> [1/6] Login no ECR (905418248096.dkr.ecr.us-east-1.amazonaws.com) — obrigatório antes do pull
+Login Succeeded
+==> [2/6] Pull da imagem 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.1
+https://docs.docker.com/engine/reference/commandline/login/#credentials-store
+1.0.1: Pulling from technova-api
+Digest: sha256:0160fa02ed6e8c6d604d613a965080bd4e6c21bc3a54e6561d9fe769e49dcea1
+905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.1
+==> [3/6] Stop do container atual (se existir)
+technova-api
+==> [4/6] Remove do container atual (se existir)
+technova-api
+==> [5/6] Run da nova versão
+b1a5c99c4db4c2806f796758ee8ada3d41e7f307bf496a1339bcfa6111f121f8
+==> [6/6] Health check (até 10 tentativas)
+tentativa 1 falhou, aguardando 3s...
+curl: (56) Recv failure: Connection reset by peer
+{"status":"ok","timestamp":"2026-12-11T11:05:38.202Z","version":"1.0.0"}
+Health check OK na tentativa 2 — deploy concluído: 905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.1
+$ curl http://$EC2:3000/health   # health check externo
+{"status":"ok","timestamp":"2026-12-11T11:05:38.614Z","version":"1.0.0"}
+
+$ docker ps
+technova-api  905418248096.dkr.ecr.us-east-1.amazonaws.com/technova-api:1.0.1  Up 5 seconds (health: starting)

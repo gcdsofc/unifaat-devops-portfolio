@@ -1,0 +1,171 @@
+# CD Pipeline (Aula 10): lint -> test -> build-push (ECR) -> deploy (SSH, Recreate) + health check
+#
+# Secrets necessarios:
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN  (sessao do Learner Lab)
+#   EC2_HOST     -> IP publico da EC2 (terraform output public_ip)
+#   EC2_SSH_KEY  -> chave PRIVADA correspondente a aula-10/terraform/keys/technova-aula10.pub
+
+name: CD Aula 10 - TechNova API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "aula-10/technova-api/**"
+      - "aula-10/scripts/deploy.sh"
+      - ".github/workflows/cd-aula10.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-aula10
+  cancel-in-progress: false
+
+env:
+  APP_DIR: aula-10/technova-api
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: technova-api
+
+jobs:
+  lint:
+    name: Lint (ESLint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: ESLint
+        run: npm run lint
+
+  test:
+    name: Testes (Jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Jest com coverage
+        run: npm run test:ci
+
+  build-push:
+    name: Build + Push (Amazon ECR)
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Verificar secrets do Learner Lab e da EC2
+        env:
+          HAS_KEY: ${{ secrets.AWS_ACCESS_KEY_ID != '' }}
+          HAS_TOKEN: ${{ secrets.AWS_SESSION_TOKEN != '' }}
+          HAS_HOST: ${{ secrets.EC2_HOST != '' }}
+          HAS_SSH: ${{ secrets.EC2_SSH_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY$HAS_TOKEN$HAS_HOST$HAS_SSH" != "truetruetruetrue" ]; then
+            echo "::error::Configure os secrets AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, EC2_HOST e EC2_SSH_KEY."
+            exit 1
+          fi
+
+      - name: Configurar credenciais AWS (sessao do Learner Lab)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login no Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Definir tags
+        id: meta
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          SHA_TAG="sha-${GITHUB_SHA::7}"
+          echo "image=$REGISTRY/$ECR_REPOSITORY:$SHA_TAG" >> "$GITHUB_OUTPUT"
+          echo "latest=$REGISTRY/$ECR_REPOSITORY:latest" >> "$GITHUB_OUTPUT"
+
+      - name: Build (multi-stage) e push (SHA + latest)
+        run: |
+          docker build --pull --provenance=false -t "${{ steps.meta.outputs.image }}" -t "${{ steps.meta.outputs.latest }}" "$APP_DIR"
+          docker push "${{ steps.meta.outputs.image }}"
+          docker push "${{ steps.meta.outputs.latest }}"
+
+  deploy:
+    name: Deploy Recreate (EC2 via SSH)
+    runs-on: ubuntu-latest
+    needs: build-push
+    environment: production
+    steps:
+      - name: Checkout (script de deploy)
+        uses: actions/checkout@v4
+
+      - name: Copiar deploy.sh para a EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: aula-10/scripts/deploy.sh
+          target: /home/ec2-user/
+          strip_components: 2
+
+      - name: Deploy via SSH (login ECR -> pull -> stop -> rm -> run -> health)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 5m
+          script: |
+            chmod +x ~/deploy.sh
+            ~/deploy.sh "${{ needs.build-push.outputs.image }}" us-east-1
+
+      - name: Health check externo (com retry)
+        run: |
+          URL="http://${{ secrets.EC2_HOST }}:3000/health"
+          for i in $(seq 1 10); do
+            if curl -fsS --max-time 5 "$URL"; then
+              echo
+              echo "Health check externo OK na tentativa $i"
+              exit 0
+            fi
+            echo "tentativa $i falhou, aguardando 5s..."
+            sleep 5
+          done
+          echo "::error::Health check falhou em $URL — pipeline falhou"
+          exit 1
+
+      - name: Rastreabilidade do deploy
+        run: |
+          echo "## Deploy" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Imagem: \`${{ needs.build-push.outputs.image }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: \`${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Estrategia: Recreate" >> "$GITHUB_STEP_SUMMARY"

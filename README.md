@@ -23,6 +23,7 @@ Aqui documento minha evolucao desde os fundamentos de Git e Docker ate pipelines
 - `aula-06/` - Modulos Terraform reutilizaveis para VPC, SG, EC2 e RDS
 - `aula-08/` - CI com GitHub Actions (lint, testes Jest, Docker build)
 - `aula-09/` - Amazon ECR (tags sha/latest/semver, scan, lifecycle) e AI review de PRs com quality gate
+- `aula-10/` - Terraform GitOps (plan no PR, apply no merge) e pipeline CD com deploy Recreate na EC2
 
 ## Aprendizados
 
@@ -49,3 +50,6 @@ O workflow roda ESLint, testes Jest com coverage (Node 18 e 20) e o build da ima
 
 Na Aula 09, passei a publicar a imagem da TechNova API no Amazon ECR com tags rastreaveis (SHA), latest e semver, scan de vulnerabilidades e lifecycle policy.
 Tambem criei um AI review que comenta cada Pull Request e bloqueia o merge quando encontra problemas CRITICAL.
+
+Na Aula 10, levei a infraestrutura para o fluxo GitOps: o Terraform roda plan no Pull Request (comentando o resultado) e apply no merge, com state remoto em S3 + DynamoDB.
+O pipeline CD faz lint, testes, build e push no ECR e deploy Recreate na EC2 via SSH, com health check e runbook de rollback testado.
