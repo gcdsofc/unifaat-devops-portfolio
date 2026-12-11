@@ -112,6 +112,10 @@ exigindo revisão humana.
 
 - **Falsos positivos:** `const token = 'abcd'` num teste é marcado como segredo; a
   regra `==` pode casar dentro de strings; `SELECT` em texto de log pode parecer SQL.
+  **Caso real:** no PR #5 (aula 10) o gate bloqueou `http_tokens = "required"` (IMDSv2
+  no Terraform) como "segredo hardcoded". A regra foi ajustada para exigir que a
+  palavra-chave **termine** o identificador (`\b`): `DB_PASSWORD = "..."` continua
+  detectado e `http_tokens` não. Isso mostra por que CRITICAL contestado precisa de olho humano.
 - **Falsos negativos:** a análise é linha a linha. Um segredo montado em duas
   linhas (`const a = 'AKIA'; const b = a + '...'`) ou uma injeção com a query
   construída em outra função não é detectada.
