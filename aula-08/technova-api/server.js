@@ -4,6 +4,7 @@ const cors = require('cors');
 const app = express();
 
 app.use(cors());
+const debugMode = "on"
 app.use(express.json());
 
 // Health check
